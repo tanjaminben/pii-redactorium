@@ -14,10 +14,8 @@ import { pdfTextLines } from "./pdfText.js";
 // sits on the default export. The tests run in Node, the page in the browser.
 const SSF = XLSX.SSF || (XLSX.default && XLSX.default.SSF);
 
-// ---- header row or data row? ----
-// A spreadsheet's first row is read as column names. When that row holds an email address, a
-// card number, an SSN or the like, it is data, and treating it as names would copy it into the
-// clean file untouched. Then every row is data and the columns are numbered instead.
+// Detect whether row 0 contains data rather than column headers so personal data in a
+// headerless spreadsheet is treated rather than copied out as header names.
 const DATA_SHAPED = new Set(["email", "phone", "ssn", "credit_card", "iban", "ipv4", "ipv6", "mac", "url"]);
 // Shapes a column name never has but a person's row does: a date (of birth), a street address, a
 // postcode. They count only when the column below shares the shape, so a timesheet whose
@@ -48,7 +46,6 @@ function tableFrom(data, format, meta) {
   return { kind: "table", format, headers, rows: data.slice(1).map((r) => headers.map((_, i) => r[i] ?? "")), meta };
 }
 
-// ---- CSV ----
 export async function parseCSV(file) {
   // Read the bytes first: Papa's File path needs FileReader, which only a browser has, and a
   // string parses identically everywhere. The decoder drops a UTF-8 byte-order mark; note
@@ -81,10 +78,8 @@ export async function parseCSV(file) {
   });
 }
 
-// ---- XLSX ----
-// A digit mask pads or punctuates a number (00000, 000-00-0000, (###) ###-####, and Excel's
-// Phone format with its [<=9999999] condition). Plain 0, thousands separators, decimals,
-// currency and percent all mean a quantity, which stays a number.
+// Identify Excel number formats that pad or punctuate identifiers (ZIP 00000, SSN 000-00-0000,
+// phone masks) as opposed to numeric quantities (currency, decimals, thousands, percentages).
 export function isDigitMask(format) {
   const sections = String(format).replace(/\[[^\]]*\]/g, "").split(";").filter(Boolean);
   return sections.length > 0 && sections.every((s) => /^[0#\-\s()]+$/.test(s) && (/[-\s()]/.test(s) || /^0{2,}$/.test(s)));
@@ -122,12 +117,10 @@ export async function parseXLSX(file, selectedSheet) {
   return tableFrom(aoa, "xlsx", { sheetName, sheetNames: wb.SheetNames, hiddenSheets: wb.SheetNames.filter(n => !visible.includes(n)) });
 }
 
-// ---- DOCX ----  (structured — preserves formatting for round-trip)
 export async function parseDOCX(file) {
   return parseDOCXStructured(file);
 }
 
-// ---- TXT / Markdown / log ----
 export async function parseTXT(file, ext = "txt") {
   const text = await file.text();
   const rows = text.split(/\r?\n/).map(l => [l]);
@@ -140,7 +133,7 @@ export async function parseTXT(file, ext = "txt") {
   };
 }
 
-// ---- PDF ----  (pdfjs-dist, imported dynamically to keep the main bundle small)
+// pdfjs-dist is dynamically imported to keep the initial bundle small.
 export async function parsePDF(file) {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf");
   // Keep file contents inside this origin. The matching worker is vendored in public/.
@@ -182,7 +175,6 @@ export async function parsePDF(file) {
   }
 }
 
-// ---- dispatch ----
 export async function parseFile(file, selectedSheet) {
   const name = file.name.toLowerCase();
   const ext = name.includes(".") ? name.split(".").pop() : "";

@@ -1,4 +1,5 @@
-// Regression tests for the 2026-09-24 release review: each test is one finding, reproduced.
+// Regression tests for headerless CSVs, quote validation, IP/card/phone generalization,
+// cross-batch synthetic consistency, and Excel digit-mask/precision handling.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as XLSX from "xlsx";
@@ -44,7 +45,7 @@ test("an unclosed quote is refused, not half-redacted", async () => {
 });
 
 test("the byte-order mark, delimiter and line endings survive", async () => {
-  const csv = "﻿name;city\r\nJosé Núñez;Kraków\r\n";
+  const csv = "\uFEFFname;city\r\nJosé Núñez;Kraków\r\n";
   const { output } = await run(new File([csv], "semi.csv"), "keep");
   const bytes = new Uint8Array(await output.blob.arrayBuffer());
   assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
@@ -198,7 +199,7 @@ test("an ID column is not a passport or license column unless it is named like o
   assert.deepEqual(named.detection.map((r) => r.top?.detectorId), ["passport", "us_dl"]);
 });
 
-// 2026-09-28: a 15-digit card kept in an Excel file came back as 3.78282E+14.
+// Excel 15+ digit numeric precision helpers.
 async function workbook(aoa, formats = {}) {
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   for (const [addr, z] of Object.entries(formats)) ws[addr].z = z;
@@ -247,7 +248,6 @@ test("an Aadhaar number needs its Verhoeff check digit and a column named for it
   assert.notEqual(unnamed.detection[0].top?.detectorId, "aadhaar");
 });
 
-// 2026-09-28, evening: the independent review of the release.
 test("ten digits that fail the NHS check digit are an ID, not a mistyped NHS number", async () => {
   const ids = await run(new File(["order_id\n1000000001\n1000000002\n1000000003\n"], "o.csv"), "keep");
   assert.equal(ids.detection[0].top, null);

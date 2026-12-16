@@ -1,17 +1,15 @@
 /**
- * Transformers — per-value rewriting rules.
- * All deterministic within a run given a seed + salt (for reproducibility
- * in the transformation log).
+ * Transformers — deterministic per-value rewriting rules.
  *
- * Synthetic values are drawn from RFC-reserved / authority-designated ranges
- * (SafeSeed's approach) so outputs are auditable and provably fake.
+ * Synthetic replacements are drawn from RFC-reserved, authority-designated, or
+ * self-evidently fictional pools so outputs remain auditable.
  */
 
 import { scanText, documentScanOptions } from "./textScan.js";
 import { isIPv6, dateYear, verhoeffValid } from "./piiPatterns.js";
 import { placeState, FICTIONAL_PLACES } from "./places.js";
 
-// ---------- deterministic PRNG (mulberry32) ----------
+/** Mulberry32 deterministic PRNG. */
 export function makeRng(seed) {
   let a = seed >>> 0;
   return () => {
@@ -32,15 +30,11 @@ export function newSyntheticSeed() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8, "0")).join("");
 }
 
-// ---------- Keyed hashing (HMAC-SHA-256 via WebCrypto) ----------
-// A plain SHA-256 of a Social Security number or a phone number can be reversed by hashing
-// every possible value, which takes seconds. So the hash is keyed. With no key from the user,
-// the key is random for this run and never stored: the same value still gets the same code
-// everywhere in the file (and across a batch), but nobody can rebuild the codes from guesses.
-// A key the user supplies makes the codes repeatable across runs; the record never holds it.
-// One person, one code: case and spacing must not split a code ("Ada@Example.org" and
-// "ada@example.org", "123-45-6789" and "123 45 6789"), so the value is normalized before it is
-// keyed. Digit kinds lose their separators; everything is trimmed and lower-cased.
+// Keyed hashing (HMAC-SHA-256 via WebCrypto).
+// Plain SHA-256 over low-entropy spaces (SSNs, phone numbers) is brute-forceable in seconds,
+// so digests are HMAC-keyed (using a per-run random key by default, or an optional caller key
+// that is never written to the run record). Inputs are normalized before signing so formatting
+// or case variants map to the same code.
 const DIGIT_KINDS = new Set(["ssn", "credit_card", "iban", "nhs", "aadhaar", "phone", "uk_nino"]);
 export function canonical(value, detectorId) {
   const v = String(value).trim().toLowerCase();
@@ -62,22 +56,39 @@ export async function makeHasher(userKey = "") {
   return hash;
 }
 
-// ---------- Reserved / catalog data pools (SafeSeed-style) ----------
-// The surnames are invented or plain words used as names nowhere (review, 2026-12-08: Blank,
-// Stubbs, Sample, Proxy and Draft are real surnames, so they are gone).
+// Reserved and obviously fictional replacement pools. Surnames are invented tokens or
+// plain words that do not occur as real family names.
 const RESERVED_EMAIL_LOCALS = ["sample", "demo", "fixture", "example", "test"];
 const RESERVED_EMAIL_DOMAINS = ["example.com", "example.org", "example.net"]; // RFC 2606
-const RESERVED_NAMES_FIRST  = ["Alex", "Sam", "Robin", "Jamie", "Chris", "Taylor", "Morgan", "Casey", "Riley", "Reese", "Avery", "Blake", "Cameron", "Dakota", "Devon", "Emerson", "Finley", "Harper", "Hayden", "Jordan", "Kendall", "Logan", "Parker", "Quinn", "Rowan", "Sawyer", "Skyler", "Spencer", "Tatum", "Wren"];
-const RESERVED_NAMES_LAST   = ["Testerson", "Testcase", "Fixture", "Placeholder", "Fakeley", "Notreal", "Notaperson", "Nominal", "Standwell", "Unrealton", "Example", "Specimen", "Mockford", "Dummyson", "Testworth", "Template", "Filler", "Fakerton", "Standin", "Sandbox", "Madeupson", "Pretendo", "Nullsen", "Fauxwell", "Mockington", "Sampleton", "Fixtor", "Dummington", "Stubbington", "Ersatz"];
-const RESERVED_COMPANIES    = ["ACME Test Co.", "Example Holdings Ltd", "Placeholder Industries Inc.", "Sample Group AB", "Fixture Systems GmbH", "Not-Real Partners LLC"];
-const RESERVED_JOB_TITLES   = ["Test Analyst", "Sample Coordinator", "Placeholder Manager", "Fixture Designer", "Draft Specialist", "Notional Consultant"];
-const RESERVED_STREETS      = ["100 Example Way", "200 Sample Street", "300 Placeholder Rd", "400 Fixture Ave", "500 Notreal Ln"];
-// RFC 5737 documentation IPv4 blocks
-const DOC_V4_BASES = ["192.0.2.", "198.51.100.", "203.0.113."];
-// RFC 3849 documentation IPv6
-const DOC_V6_PREFIX = "2001:db8::";
-// ISO/IEC test PANs (Stripe-published test cards — designated-test-only)
-const TEST_CARDS = ["4242424242424242", "4000056655665556", "5555555555554444", "378282246310005", "6011111111111117"];
+const RESERVED_NAMES_FIRST = [
+  "Alex", "Sam", "Robin", "Jamie", "Chris", "Taylor", "Morgan", "Casey", "Riley", "Reese",
+  "Avery", "Blake", "Cameron", "Dakota", "Devon", "Emerson", "Finley", "Harper", "Hayden", "Jordan",
+  "Kendall", "Logan", "Parker", "Quinn", "Rowan", "Sawyer", "Skyler", "Spencer", "Tatum", "Wren",
+];
+const RESERVED_NAMES_LAST = [
+  "Testerson", "Testcase", "Fixture", "Placeholder", "Fakeley", "Notreal", "Notaperson", "Nominal",
+  "Standwell", "Unrealton", "Example", "Specimen", "Mockford", "Dummyson", "Testworth", "Template",
+  "Filler", "Fakerton", "Standin", "Sandbox", "Madeupson", "Pretendo", "Nullsen", "Fauxwell",
+  "Mockington", "Sampleton", "Fixtor", "Dummington", "Stubbington", "Ersatz",
+];
+const RESERVED_COMPANIES = [
+  "ACME Test Co.", "Example Holdings Ltd", "Placeholder Industries Inc.",
+  "Sample Group AB", "Fixture Systems GmbH", "Not-Real Partners LLC",
+];
+const RESERVED_JOB_TITLES = [
+  "Test Analyst", "Sample Coordinator", "Placeholder Manager",
+  "Fixture Designer", "Draft Specialist", "Notional Consultant",
+];
+const RESERVED_STREETS = [
+  "100 Example Way", "200 Sample Street", "300 Placeholder Rd",
+  "400 Fixture Ave", "500 Notreal Ln",
+];
+const DOC_V4_BASES = ["192.0.2.", "198.51.100.", "203.0.113."]; // RFC 5737
+const DOC_V6_PREFIX = "2001:db8::"; // RFC 3849
+const TEST_CARDS = [
+  "4242424242424242", "4000056655665556", "5555555555554444",
+  "378282246310005", "6011111111111117",
+];
 // 999 000 0000 to 999 999 9999 is the NHS test range, so a generated number with a valid check
 // digit is never a real person's, and a file of many patients gets many distinct fakes.
 function nhsTestNumber(rng) {
@@ -91,10 +102,27 @@ function nhsTestNumber(rng) {
     return body + check;
   }
 }
-// NANPA sets 555-0100 to 555-0199 aside for fiction in every area code. The area code comes
-// from codes in service, so the number reads as a US number, and the format has no leading
-// "+", so a spreadsheet never mistakes it for a formula. About 25,000 distinct fakes.
-export const FAKE_PHONE_AREAS = [201, 202, 203, 205, 206, 207, 208, 209, 210, 212, 213, 214, 215, 216, 217, 218, 219, 224, 225, 228, 229, 231, 234, 239, 240, 248, 251, 252, 253, 254, 256, 260, 262, 267, 269, 270, 276, 281, 301, 302, 303, 304, 305, 307, 308, 309, 310, 312, 313, 314, 315, 316, 317, 318, 319, 320, 321, 323, 325, 330, 334, 336, 337, 339, 347, 352, 360, 361, 385, 386, 401, 402, 404, 405, 406, 407, 408, 409, 410, 412, 413, 414, 415, 417, 419, 423, 424, 425, 432, 434, 435, 440, 443, 469, 470, 475, 478, 479, 480, 484, 501, 502, 503, 504, 505, 507, 508, 509, 510, 512, 513, 515, 516, 517, 518, 520, 530, 540, 541, 551, 559, 561, 562, 563, 567, 570, 571, 573, 574, 575, 580, 585, 586, 601, 602, 603, 605, 606, 607, 608, 609, 610, 612, 614, 615, 616, 617, 618, 619, 620, 623, 626, 630, 631, 636, 641, 646, 650, 651, 660, 661, 662, 678, 682, 701, 702, 703, 704, 706, 707, 708, 712, 713, 714, 715, 716, 717, 718, 719, 720, 724, 727, 731, 732, 734, 740, 754, 757, 760, 763, 765, 770, 772, 773, 774, 775, 781, 785, 786, 801, 802, 803, 804, 805, 806, 808, 810, 812, 813, 814, 815, 816, 817, 818, 828, 830, 831, 832, 843, 845, 847, 848, 850, 856, 857, 858, 859, 860, 862, 863, 864, 865, 870, 901, 903, 904, 906, 907, 908, 909, 910, 912, 913, 914, 915, 916, 917, 918, 919, 920, 925, 928, 931, 936, 937, 940, 941, 949, 951, 952, 954, 956, 970, 971, 972, 973, 978, 979, 980, 985, 989];
+// NANPA reserves 555-0100..555-0199 for fictional use across in-service US area codes.
+// Formatted without a leading "+" so spreadsheets do not treat values as formulas.
+export const FAKE_PHONE_AREAS = [
+  201, 202, 203, 205, 206, 207, 208, 209, 210, 212, 213, 214, 215, 216, 217, 218,
+  219, 224, 225, 228, 229, 231, 234, 239, 240, 248, 251, 252, 253, 254, 256, 260,
+  262, 267, 269, 270, 276, 281, 301, 302, 303, 304, 305, 307, 308, 309, 310, 312,
+  313, 314, 315, 316, 317, 318, 319, 320, 321, 323, 325, 330, 334, 336, 337, 339,
+  347, 352, 360, 361, 385, 386, 401, 402, 404, 405, 406, 407, 408, 409, 410, 412,
+  413, 414, 415, 417, 419, 423, 424, 425, 432, 434, 435, 440, 443, 469, 470, 475,
+  478, 479, 480, 484, 501, 502, 503, 504, 505, 507, 508, 509, 510, 512, 513, 515,
+  516, 517, 518, 520, 530, 540, 541, 551, 559, 561, 562, 563, 567, 570, 571, 573,
+  574, 575, 580, 585, 586, 601, 602, 603, 605, 606, 607, 608, 609, 610, 612, 614,
+  615, 616, 617, 618, 619, 620, 623, 626, 630, 631, 636, 641, 646, 650, 651, 660,
+  661, 662, 678, 682, 701, 702, 703, 704, 706, 707, 708, 712, 713, 714, 715, 716,
+  717, 718, 719, 720, 724, 727, 731, 732, 734, 740, 754, 757, 760, 763, 765, 770,
+  772, 773, 774, 775, 781, 785, 786, 801, 802, 803, 804, 805, 806, 808, 810, 812,
+  813, 814, 815, 816, 817, 818, 828, 830, 831, 832, 843, 845, 847, 848, 850, 856,
+  857, 858, 859, 860, 862, 863, 864, 865, 870, 901, 903, 904, 906, 907, 908, 909,
+  910, 912, 913, 914, 915, 916, 917, 918, 919, 920, 925, 928, 931, 936, 937, 940,
+  941, 949, 951, 952, 954, 956, 970, 971, 972, 973, 978, 979, 980, 985, 989,
+];
 const FICTITIOUS_PHONE = (rng) => {
   const n = 100 + Math.floor(rng() * 100); // 555-01xx
   const area = FAKE_PHONE_AREAS[Math.floor(rng() * FAKE_PHONE_AREAS.length)];
@@ -128,7 +156,6 @@ const fakeUkPostcode = (rng) => {
   return `ZZ${district} ${Math.floor(rng() * 10)}${pick()}${pick()}`;
 };
 
-// ---------- Per-detector synthetic swap ----------
 export function synthetic(detectorId, rng) {
   switch (detectorId) {
     case "email": {
@@ -195,7 +222,6 @@ export function synthetic(detectorId, rng) {
   }
 }
 
-// ---------- Generalization ----------
 function maskPhone(v) {
   const total = (v.match(/\d/g) || []).length;
   let seen = 0;
@@ -299,7 +325,6 @@ export function generalize(value, detectorId) {
   }
 }
 
-// ---------- Redaction ----------
 export function redact(value, style = "block") {
   const v = String(value ?? "");
   if (!v) return v;
@@ -308,12 +333,10 @@ export function redact(value, style = "block") {
   return "[REDACTED]";
 }
 
-// Two different people must never share a fake, or a join (or a unique email column) merges
-// them, so a clash is redrawn. A few kinds come from a short published list (test cards, test
-// IBANs, the one NHS test number) and repeat once the list runs out.
+// Redraw colliding synthetic values so distinct inputs do not accidentally merge on joins.
+// Finite published pools (test cards, example IBANs, fixed 0.0000 coordinates) record reuse
+// in `ctx.reused` once exhausted.
 const REDRAWS = 64;
-// Kinds whose fake can take a suffix and still read as one of its kind: a name gets a middle
-// initial, the others a number. So two people never share a fake however long the file.
 const SUFFIXED = new Set(["person_name", "company", "job_title", "address_street", "place_us"]);
 function freshFake(detectorId, ctx) {
   let used = ctx.used.get(detectorId);
@@ -339,7 +362,6 @@ function freshFake(detectorId, ctx) {
   return fake;
 }
 
-// ---------- One value, one treatment ----------
 async function treat(value, detectorId, plan, ctx) {
   switch (plan.transform) {
     case "hash": return ctx.hash(value, detectorId);

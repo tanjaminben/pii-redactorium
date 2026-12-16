@@ -91,7 +91,6 @@ function relationshipElements(xml) {
   return elements;
 }
 
-// ---------- cleaning ----------
 const count = (xml, re) => (xml.match(re) || []).length;
 const REVISION_TAGS = "rPrChange|pPrChange|sectPrChange|tblPrChange|tblGridChange|tcPrChange|trPrChange|numberingChange|cellIns|cellDel|cellMerge";
 
@@ -259,9 +258,7 @@ async function cleanPackage(zip) {
   return cleaned;
 }
 
-// ---------- segments ----------
-// A run is one place text is written back: an element's content (openTag + text) or an
-// attribute's value (valueStart..valueEnd).
+// A run represents one writable XML location: element content or an attribute value range.
 function segmentBody(path, xml) {
   const segments = [];
   let current = null;

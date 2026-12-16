@@ -20,6 +20,16 @@ The [hosted tool](https://ben-tan.com/tools/pii-redactorium/) keeps pasted text 
 
 Parsing and transformations happen in the browser; file contents are not uploaded. Pattern detection can miss personal information. Always inspect the result before sharing it.
 
+## Repository layout
+
+All parsing, detection, transformation, and export code lives under [`frontend/src/redactorium/`](frontend/src/redactorium/):
+
+- [`lib/parsers.js`](frontend/src/redactorium/lib/parsers.js), [`lib/docxHandler.js`](frontend/src/redactorium/lib/docxHandler.js), [`lib/pdfText.js`](frontend/src/redactorium/lib/pdfText.js): client-side readers for CSV, XLSX/XLS, DOCX (XML run segmentation, hyperlink/attribute scanning, metadata and revision stripping), PDF (`pdfjs-dist` with local worker and `isEvalSupported: false`), and plain text/Markdown/logs.
+- [`lib/piiPatterns.js`](frontend/src/redactorium/lib/piiPatterns.js), [`lib/textScan.js`](frontend/src/redactorium/lib/textScan.js), [`lib/detector.js`](frontend/src/redactorium/lib/detector.js), [`lib/places.js`](frontend/src/redactorium/lib/places.js), [`lib/customRules.js`](frontend/src/redactorium/lib/customRules.js): deterministic regex, Luhn/IBAN/NHS/Verhoeff checksum, header-hint, and free-text span detectors.
+- [`lib/transformers.js`](frontend/src/redactorium/lib/transformers.js), [`lib/fakeInfo.js`](frontend/src/redactorium/lib/fakeInfo.js): redaction, WebCrypto `HMAC-SHA-256` keyed hashing, format-preserving generalization, and seeded synthetic replacements from reserved or designated test ranges.
+- [`lib/exporters.js`](frontend/src/redactorium/lib/exporters.js), [`lib/review.js`](frontend/src/redactorium/lib/review.js), [`lib/plan.js`](frontend/src/redactorium/lib/plan.js): spreadsheet formula-injection protection, Excel 15-digit precision handling, DOCX run splicing, text-only PDF regeneration (with UTF-8 fallback), batch ZIP packaging, and unsigned JSON run records.
+- [`RedactoriumPage.jsx`](frontend/src/redactorium/RedactoriumPage.jsx) and [`components/`](frontend/src/redactorium/components/): standalone and embeddable React review interface.
+
 ## Run locally
 
 Use Node.js 22.13 or newer on the 22.x line, or Node.js 24 or newer. Run these commands from the repository root:

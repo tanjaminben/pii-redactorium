@@ -45,20 +45,14 @@
     font-display: swap;
 }
 
-/*
-  Redactorium in the square-shadow Toolkit family.
-*/
-
 @layer base {
     :root {
-  /* Type rhythm (DESIGN-SYSTEM §2): six line-heights, one per kind of text. */
-  --lh-display: 1.1;
-  --lh-heading: 1.2;
-  --lh-body: 1.55;
-  --lh-row: 1.5;
-  --lh-helper: 1.45;
-  --lh-label: 1.4;
-        /* Toolkit palette */
+        --lh-display: 1.1;
+        --lh-heading: 1.2;
+        --lh-body: 1.55;
+        --lh-row: 1.5;
+        --lh-helper: 1.45;
+        --lh-label: 1.4;
         --paper: 42.86 100% 98.63%;   /* #fffdf8 */
         --paper-2: 42.86 28% 95.10%;  /* #f6f4ef */
         --ink: 42.86 18.92% 7.25%;    /* #16140f */
@@ -71,7 +65,6 @@
         --plum: 240 41.41% 38.82%;    /* #3a3a8c */
         --ochre: 27.59 76.54% 35.10%; /* #9e5415 */
 
-        /* shadcn semantic mapping */
         --background: var(--paper);
         --foreground: var(--ink);
         --card: 42.86 100% 98.63%;
@@ -254,18 +247,14 @@
     background: hsl(var(--ground, var(--paper-2)));
     font-size: 15px;
     line-height: var(--lh-body);
-    /* flow-root stops the first section's top margin collapsing through #root, which
-       pushed the whole app 16px down and showed the body's paper as a strip under
-       the shell header. Every other tool starts on ground; so does this one now. */
+    /* Prevent top-margin collapse through #root when embedded. */
     display: flow-root;
 }
-/* Belt and braces: while embedded, nothing behind the app is paper. */
 html:has([data-toolkit-embedded="true"]),
 html:has([data-toolkit-embedded="true"]) body {
     background: hsl(var(--ground, var(--paper-2)));
 }
 
-/* The Toolkit is a compact workbench: preserve hierarchy without campaign-page scale. */
 [data-toolkit-embedded="true"] .tool-mode-switch {
     min-height: 44px;
 }
@@ -389,8 +378,6 @@ html:has([data-toolkit-embedded="true"]) body {
     padding: 0 4px;
     user-select: none;
 }
-
-/* ===== Toolkit design system alignment (the-toolkit/docs/design/DESIGN-SYSTEM.md) ===== */
 
 .text-action {
     display: inline-flex;
@@ -554,7 +541,7 @@ html:has([data-toolkit-embedded="true"]) body {
     letter-spacing: normal;
     overflow-wrap: anywhere;
 }
-/* Task heading is 19px (§2). Without this the embedded h2 rule above outranks the class and paints 22px. */
+/* Keep task heading at 19px above the embedded h2 rule. */
 [data-toolkit-embedded="true"] .red-task-heading { font-size: 19px; }
 
 .red-disclosure summary {
@@ -693,7 +680,7 @@ html:has([data-toolkit-embedded="true"]) body {
 }
 .red-task-heading:focus { outline: none; }
 
-/* The standalone footer (DESIGN-SYSTEM §7): one row of links, on ink. Same numbers as public/toolkit.css .toolkit-footer. */
+/* Standalone page footer */
 .site-colophon {
     display: flex;
     flex-wrap: wrap;
@@ -724,8 +711,6 @@ html:has([data-toolkit-embedded="true"]) body {
     .site-colophon { padding: 12px 20px; gap: 0 24px; }
 }
 
-/* ===== Canvas fidelity (Toolkit - Redesign 3A, 4A, 4B) ===== */
-
 .red-drop-card,
 [data-toolkit-embedded="true"] .red-drop-card { padding: 56px 30px; gap: 14px; }
 .red-under-zone {
@@ -744,9 +729,7 @@ html:has([data-toolkit-embedded="true"]) body {
 .editorial-table thead th { padding: 10px 12px; }
 .editorial-table td.mono, .editorial-table td .mono { font-size: 14px; }
 .red-muted { color: hsl(var(--ink-muted)); }
-/* A document with nothing found: one plain line where the findings table would be. */
 .red-empty-line { margin: 18px 0 0; font-size: 16px; line-height: var(--lh-body); }
-/* Boundary aside (DESIGN-SYSTEM §3): at most one per surface, beside the action it changes. */
 .red-boundary {
     margin: 18px 0 0;
     padding-left: 12px;
@@ -777,7 +760,6 @@ html:has([data-toolkit-embedded="true"]) body {
     pointer-events: none;
 }
 .red-treatment-note { margin-top: 4px; color: hsl(var(--brick)); font-size: 12px; }
-/* Assurance notes (2026-12-08): confidence in words, a fake's level, the live preview. */
 .red-confidence { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 .red-fake-tag { display: inline-block; margin-top: 4px; padding: 0 6px; border: 1px solid currentColor; font-size: 12px; line-height: 18px; cursor: help; }
 .red-fake-reserved, .red-fake-test, .red-fake-invalid { color: hsl(var(--forest)); }
@@ -823,21 +805,17 @@ html:has([data-toolkit-embedded="true"]) body {
 .red-record-actions { gap: 12px; }
 .red-record-actions .text-action { margin-left: 8px; }
 
-/* Inside the shell the working column is the canvas pane: 1066px of content, 32px sides, centered. */
+/* Embedded container width caps, stepped with the large-display zoom rules below. */
 [data-toolkit-embedded="true"] .max-w-6xl,
 [data-toolkit-embedded="true"] .red-upload-stage {
     max-width: 1130px;
     padding-left: 32px;
     padding-right: 32px;
 }
-/* Column cap steps with the scale above; see the note at the end of this file.
-   Breakpoints are the frame width, not the window. */
 @media (min-width: 1252px) { [data-toolkit-embedded="true"] .max-w-6xl, [data-toolkit-embedded="true"] .red-upload-stage { max-width: 1240px; } }
 @media (min-width: 1528px) { [data-toolkit-embedded="true"] .max-w-6xl, [data-toolkit-embedded="true"] .red-upload-stage { max-width: 1320px; } }
 @media (min-width: 1900px) { [data-toolkit-embedded="true"] .max-w-6xl, [data-toolkit-embedded="true"] .red-upload-stage { max-width: 1400px; } }
 
-
-/* How it works: the kit's numbered step-flow, one band on paper. */
 .red-steps {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -882,24 +860,12 @@ html:has([data-toolkit-embedded="true"]) body {
 
 .btn-forest[aria-disabled="true"] { cursor: not-allowed; }
 
-/* ---- Large-display scale (Ben, 2026-09-04) -------------------------------
-   At 2560px this surface used 44% of the width and the type read small. The fix
-   is to scale the composition, not stretch it: `zoom` steps the whole surface at
-   once - type, spacing, rules - so every proportion the design system defines
-   survives, and the column cap steps with it so prose keeps a sane measure.
-
-   These breakpoints are the width of THIS FRAME, not the window. Embedded, the
-   frame is the window minus the Toolkit rail, so 1252/1528/1900 here land on the
-   same windows as 1500/1800/2200 in the shell's public/toolkit.css. Below that
-   nothing changes, which is the laptop view already signed off.
-
-   The embed flag lives on the App div, not on body - target it directly. */
+/* Proportional zoom scaling for wide embedded frames (frame-width breakpoints). */
 @media (min-width: 1252px) { [data-toolkit-embedded="true"] { zoom: 1.08; --toolkit-embed-scale: 1.08; } }
 @media (min-width: 1528px) { [data-toolkit-embedded="true"] { zoom: 1.18; --toolkit-embed-scale: 1.18; } }
 @media (min-width: 1900px) { [data-toolkit-embedded="true"] { zoom: 1.30; --toolkit-embed-scale: 1.30; } }
 
-/* The Toolkit iframe grows with this page. Keep notifications in the visible
-   outer viewport, accounting for the composition's existing desktop scale. */
+/* Keep toast notifications inside the visible outer viewport when embedded. */
 [data-toolkit-embedded="true"] [data-sonner-toaster][data-y-position="bottom"] {
     --toolkit-toast-offset: var(--offset-bottom);
     bottom: calc(var(--toolkit-bottom-inset, 0px) / var(--toolkit-embed-scale, 1) + var(--toolkit-toast-offset));
@@ -910,10 +876,7 @@ html:has([data-toolkit-embedded="true"]) body {
     }
 }
 
-/* ---- Release review, 2026-09-24 -------------------------------------------------------- */
-
-/* Paired buttons take the wider one's width (DESIGN-PRINCIPLES #5): the pair is an inline
-   grid of equal columns, so neither button stretches past the longer label. */
+/* Equal-width paired action buttons. */
 .red-pair {
     display: inline-grid;
     grid-auto-flow: column;
@@ -996,10 +959,7 @@ html:has([data-toolkit-embedded="true"]) body {
 /* A rule's name is ordinary text, not an identifier: body face, not mono. */
 .red-adv-input.red-adv-text { font-family: inherit; }
 
-/* Treatment legend (Ben, 2026-09-28): one card above the findings, the four treatments shown on
-   the same phone number. Roles reuse DESIGN-SYSTEM §2: the column-header eyebrow, a 14px helper
-   line, 16/700 names, mono data, 14px descriptions. Four columns in a frame that holds the full
-   table, two below it, one on a phone. */
+/* Treatment comparison legend */
 .red-legend {
     margin-top: 18px;
     padding: 16px 18px;

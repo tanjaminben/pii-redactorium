@@ -348,12 +348,9 @@ export function documentScanOptions(parsed, extra = []) {
 }
 
 /**
- * Resolve overlapping candidates: the strongest claim wins (higher score, then the longer
- * match, then the earlier start), and a candidate is kept only if it overlaps nothing already
- * kept. Candidates are first grouped into runs of touching spans, because a span can only
- * conflict with spans in its own run: the greedy pass then stays linear over a whole log.
- * Comparing every candidate with every kept span was quadratic, and a 2 MB log with 40,000
- * matches took seconds (5.5 s on a shared CI runner).
+ * Resolve overlapping candidate spans in favor of higher score, then longer match, then earlier
+ * start. Grouping touching spans into connected runs first keeps the overlap pass bounded to
+ * each run rather than quadratic across an entire multi-megabyte log file.
  */
 export function resolveOverlaps(found) {
   const byStart = found.slice().sort((a, b) => a.start - b.start || a.end - b.end);

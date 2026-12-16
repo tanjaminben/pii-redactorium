@@ -1,10 +1,8 @@
-// What the reader needs to trust a finding and a fake (Ben, 2026-12-08: assurance notes like
-// the Test Data Generator's; the level names and their order are this tool's own). Three things per kind of data:
-//   misses — what its detection rule can miss or catch by mistake;
-//   level  — how sure we are that its fake belongs to no one (FAKE_LEVELS, strongest first);
-//   fake   — where the fake comes from, in one plain sentence.
-// tests/fakeInfo.test.mjs holds every built-in detector to an entry here, and every "fake"
-// sentence to what synthetic() really makes.
+// Assurance metadata for each built-in detector:
+//   misses — what the detection pattern can miss or match by mistake;
+//   level  — assurance tier of its synthetic replacement (FAKE_LEVELS, strongest first);
+//   fake   — plain-language source of the synthetic replacement.
+// Verified against DETECTORS and synthetic() by tests/fakeInfo.test.mjs.
 
 export const FAKE_LEVELS = {
   reserved: { rank: 1, label: "Reserved", what: "A standard or the issuing authority sets these values aside, so they belong to no one." },

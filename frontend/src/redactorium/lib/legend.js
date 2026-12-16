@@ -1,7 +1,5 @@
-// The treatment legend above the findings (Ben, 2026-09-28: people could not tell the options
-// apart). One phone number runs through all four, so the treatment is the only thing that
-// changes. tests/legend.test.mjs checks each "after" against the real functions, so the legend
-// cannot drift from what the tool does.
+// Treatment legend examples shown on one reference phone number.
+// Verified against redact(), generalize(), and synthetic() by tests/legend.test.mjs.
 
 export const LEGEND_EXAMPLE = "+1 415 555 0134";
 

@@ -1,5 +1,4 @@
-// The standalone page's footer (docs/design/DESIGN-SYSTEM.md §7). Hidden in embed mode,
-// where the host page's own footer follows the tool.
+// Standalone page footer; omitted when embedded inside an outer host page.
 export default function Footer() {
   return (
     <footer className="site-colophon">

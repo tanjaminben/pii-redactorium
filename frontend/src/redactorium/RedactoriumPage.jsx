@@ -54,8 +54,16 @@ export default function Redactorium({ embedded = false, Help }) {
   const reset = useCallback(() => {
     generation.current++;
     setRun(n => n + 1);
-    setOriginals({}); setItems([]); setActive(0); setDelivery(null); setPreview(null);
-    setSalt(""); setSeed(""); setBusy(""); setError(""); setBatch(false);
+    setOriginals({});
+    setItems([]);
+    setActive(0);
+    setDelivery(null);
+    setPreview(null);
+    setSalt("");
+    setSeed("");
+    setBusy("");
+    setError("");
+    setBatch(false);
   }, []);
 
   useEffect(() => {
@@ -143,13 +151,25 @@ export default function Redactorium({ embedded = false, Help }) {
   });
   const usable = items.some(x => x.parsed);
   const doc = item?.parsed && isDocument(item.parsed);
-  const n = results?.filter((r,i) => included(items[i],r)).length || 0;
-  const count = batch ? n + " of " + items.length + " included" :
-    !result ? "Updating…" : result.count.toLocaleString() + (result.count === 1 ? " change" : " changes");
-  const checks = item?.plan?.filter((p,i) => !p.checked && p.transform === "keep" &&
-    (item.detection[i].sensitive || item.detection[i].top?.guess)).length;
-  const secondary = batch ? "Check the ZIP contents" : checks ? checks + " to check" :
-    doc ? "Check names in the text" : "Review kept fields";
+  const includedCount = results?.filter((r, i) => included(items[i], r)).length || 0;
+  const count = batch
+    ? `${includedCount} of ${items.length} included`
+    : !result
+      ? "Updating…"
+      : result.count.toLocaleString() + (result.count === 1 ? " change" : " changes");
+  const checks = item?.plan?.filter(
+    (p, i) =>
+      !p.checked &&
+      p.transform === "keep" &&
+      (item.detection[i].sensitive || item.detection[i].top?.guess),
+  ).length;
+  const secondary = batch
+    ? "Check the ZIP contents"
+    : checks
+      ? `${checks} to check`
+      : doc
+        ? "Check names in the text"
+        : "Review kept fields";
 
   return <>
     {!embedded && <Masthead />}
@@ -186,7 +206,13 @@ export default function Redactorium({ embedded = false, Help }) {
               </>}
               {delivery && <Downloads {...{ batch, delivery, Help }} />}
             </div>
-            {!delivery && usable && <ActionBar {...{ count, secondary, busy }} ready={!!results && n > 0} onApply={apply} />}
+            {!delivery && usable && (
+              <ActionBar
+                {...{ count, secondary, busy }}
+                ready={!!results && includedCount > 0}
+                onApply={apply}
+              />
+            )}
           </div>}
       </div>
     </div>

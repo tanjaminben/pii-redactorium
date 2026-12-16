@@ -10,7 +10,6 @@
 
 import { isUSPlace } from "./places.js";
 
-// ---------- helpers ----------
 export const luhnCheck = (num) => {
   const digits = String(num).replace(/\D/g, "");
   if (digits.length < 12 || digits.length > 19) return false;
@@ -131,9 +130,6 @@ export const nhsValid = (v) => {
   return check === parseInt(s[9], 10);
 };
 
-// ---------- detectors ----------
-// tier: "checksum" | "reserved" | "format" | "heuristic"
-// Confidence at value-level assigned by detector; column-level aggregated later.
 // Keep original Unicode/format characters in the match so redaction offsets remain exact.
 export const EMAIL_SOURCE = String.raw`[\p{L}\p{N}\p{Cf}][\p{L}\p{M}\p{N}\p{Cf}._%+\-]{0,63}@[\p{L}\p{N}\p{Cf}](?:[\p{L}\p{M}\p{N}\p{Cf}\-]{0,61}[\p{L}\p{N}\p{Cf}])?(?:\.[\p{L}\p{N}\p{Cf}](?:[\p{L}\p{M}\p{N}\p{Cf}\-]{0,61}[\p{L}\p{N}\p{Cf}])?)*\.[\p{L}\p{M}\p{Cf}]{2,24}`;
 const wholeEmail = new RegExp(`^${EMAIL_SOURCE}$`, 'u');
@@ -419,8 +415,7 @@ export const DETECTORS = [
       let check = 11 - (sum % 11);
       if (check === 11) check = 0;
       if (check === 10) return 0;
-      // Ten digits that fail the check digit are an order, invoice or account number, not a
-      // mistyped NHS number: scoring them at all put a code on ID columns by default.
+      // Ten-digit values failing mod-11 are ordinary numeric IDs, not mistyped NHS numbers.
       return check === parseInt(s[9], 10) ? 0.96 : 0;
     },
     columnHint: /(nhs)/i,

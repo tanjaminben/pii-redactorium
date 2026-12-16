@@ -15,11 +15,22 @@ export function BatchFiles({ items, results, active, select, update, remove, rea
     <ul>{items.map((item,i) => {
       const r = results?.[i];
       const name = delivery?.exports[i]?.fileName || neutral(i);
+      let statusLine;
+      if (item.error) {
+        statusLine = "Excluded · " + item.error;
+      } else if (!r) {
+        statusLine = "Checking file…";
+      } else {
+        const inclusion = included(item, r) ? "Included · " + name : "Excluded";
+        const delta = r.changed
+          ? " · " + r.count + (r.count === 1 ? " change" : " changes")
+          : " · No values changed";
+        statusLine = inclusion + delta;
+      }
       return <li key={item.id} className={active === i ? "current" : ""}>
         <button className="link" aria-current={active === i ? "true" : undefined} disabled={!item.parsed}
           onClick={() => select(i)}>{item.file.name}</button>
-        <div className="small">{item.error ? "Excluded · " + item.error : !r ? "Checking file…" :
-          (included(item,r) ? "Included · " + name : "Excluded") + (r.changed ? " · " + r.count + (r.count === 1 ? " change" : " changes") : " · No values changed")}
+        <div className="small">{statusLine}
           {delivery?.exports[i]?.output?.warning && <p>{delivery.exports[i].output.warning}</p>}
         </div>
         {!delivery && r && !r.changed && <label className="toggle">
