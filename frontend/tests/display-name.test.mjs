@@ -1,4 +1,4 @@
-// The tool's visible name is PII Redactorium (Ben, 2026-12-09): the record and messages use the full name.
+// Exported records and error messages identify the tool as PII Redactorium.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { detectColumns } from "../src/redactorium/lib/detector.js";

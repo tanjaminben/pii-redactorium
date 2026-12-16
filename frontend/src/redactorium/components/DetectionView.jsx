@@ -9,13 +9,23 @@ export function Scope({ parsed, changeSheet }) {
   const { meta, format } = parsed;
   const multi = meta.sheetNames?.length > 1;
   const amount = (n, label) => n.toLocaleString() + " " + label + (n === 1 ? "" : "s");
-  const total = isDocument(parsed) ? amount(parsed.rows.length, format === "docx" ? "text segment" : "line") :
-    amount(parsed.rows.length, "record") + " · " + amount(parsed.headers.length, "field");
+  const total = isDocument(parsed)
+    ? amount(parsed.rows.length, format === "docx" ? "text segment" : "line")
+    : amount(parsed.rows.length, "record") + " · " + amount(parsed.headers.length, "field");
   const note = fileNotice(parsed);
-  const line = multi ? "Only “" + meta.sheetName + "” · Left out " + meta.sheetNames.filter(n => n !== meta.sheetName).join(", ") :
-    format === "pdf" ? "Text only · Layout, images and attachments are left out. Hidden text can become visible." :
-    format === "docx" ? (meta.cleaned?.unread?.length ? "Left unread and unchanged · " + meta.cleaned.unread.join(", ") : "Word text · Check embedded content separately.") :
-    format === "xlsx" ? "Values only · " + meta.sheetName : "";
+  let line = "";
+  if (multi) {
+    const omitted = meta.sheetNames.filter(n => n !== meta.sheetName).join(", ");
+    line = `Only “${meta.sheetName}” · Left out ${omitted}`;
+  } else if (format === "pdf") {
+    line = "Text only · Layout, images and attachments are left out. Hidden text can become visible.";
+  } else if (format === "docx") {
+    line = meta.cleaned?.unread?.length
+      ? "Left unread and unchanged · " + meta.cleaned.unread.join(", ")
+      : "Word text · Check embedded content separately.";
+  } else if (format === "xlsx") {
+    line = "Values only · " + meta.sheetName;
+  }
   return <>
     <p className="small">{total}{line && " · " + line}</p>
     {multi && changeSheet && <label className="sheet-choice">Sheet to keep

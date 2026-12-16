@@ -4,11 +4,8 @@ import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-// Every third-party package the bundle actually contains, with its version, declared license
-// and license text, written beside the build as THIRD-PARTY-LICENSES.txt. pdf.js and SheetJS
-// are Apache-2.0, which asks for the license to travel with the code, and the inline legal
-// comments alone do not carry it (the pdf chunk keeps none). The list comes from the modules
-// Rollup put in the chunks, so a dependency that is installed but unused is not in it.
+// Emit THIRD-PARTY-LICENSES.txt beside the build from the modules Rollup included in chunks,
+// satisfying Apache-2.0 redistribution requirements for bundled packages such as pdf.js and SheetJS.
 function thirdPartyLicenses() {
   return {
     name: "third-party-licenses",
@@ -56,32 +53,24 @@ function toolkitIcon() {
   };
 }
 
-// Standalone Vite build. Relative URLs allow hosting below a path prefix.
 export default defineConfig({
-  // Served from /tools/redactorium/, so every asset URL has to be relative. CRA's
-  // `"homepage": "."` did the same job.
+  // Relative asset URLs allow hosting under any path prefix (such as /tools/pii-redactorium/).
   base: "./",
   plugins: [react(), thirdPartyLicenses(), toolkitIcon()],
   resolve: {
-    // The one alias the source uses: `@/` -> `src/` (was jsconfig `paths` plus a craco alias).
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   build: {
-    // Keep CRA's output folder so the staging script and .gitignore need no change.
     outDir: "build",
     emptyOutDir: true,
-    // index.html ships a CSP with `script-src 'self'` and no 'unsafe-inline'. Vite's
-    // module-preload polyfill is an inline <script>, which that CSP would refuse, and every
-    // browser the site supports loads modules natively, so the polyfill is switched off.
+    // index.html enforces `script-src 'self'` without 'unsafe-inline', so disable Vite's
+    // inline module-preload polyfill script.
     modulePreload: { polyfill: false },
-    // pdfjs-dist is a dynamic import in lib/parsers.js and lands in its own chunk. The main
-    // bundle still carries the spreadsheet and document libraries, so the default 500 kB
-    // warning would fire on every build without telling anyone anything new.
+    // pdfjs-dist is split into an async chunk; the main bundle carries xlsx, jszip, and jspdf.
     chunkSizeWarningLimit: 1500,
   },
   esbuild: {
-    // Keep third-party license headers in the bundle as well, as webpack's LICENSE.txt
-    // extraction did. THIRD-PARTY-LICENSES.txt (above) is the complete record.
+    // Preserve inline third-party license headers alongside THIRD-PARTY-LICENSES.txt.
     legalComments: "inline",
   },
 });

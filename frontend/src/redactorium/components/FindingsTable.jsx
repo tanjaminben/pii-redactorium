@@ -5,12 +5,23 @@ import { infoFor, levelFor, confidenceWord } from "../lib/fakeInfo";
 import { TID } from "../constants/testIds";
 
 const retained = {
-  dob: "Keeps year", postal_us: "Keeps first 3 digits", postal_uk: "Keeps outward code",
-  ssn: "Keeps last 4 digits", nhs: "Keeps last 4 digits", email: "Keeps domain",
-  credit_card: "Keeps first 6 and last 4 digits", iban: "Keeps first and last 4",
-  person_name: "Keeps initials", company: "Keeps suffix", job_title: "Keeps rank if found",
-  address_street: "Keeps street type", place_us: "Keeps state", ipv4: "Keeps /16 network",
-  ipv6: "Keeps /32 network", phone: "Hides last 7 digits", uk_nino: "Keeps first 2 letters",
+  dob: "Keeps year",
+  postal_us: "Keeps first 3 digits",
+  postal_uk: "Keeps outward code",
+  ssn: "Keeps last 4 digits",
+  nhs: "Keeps last 4 digits",
+  email: "Keeps domain",
+  credit_card: "Keeps first 6 and last 4 digits",
+  iban: "Keeps first and last 4",
+  person_name: "Keeps initials",
+  company: "Keeps suffix",
+  job_title: "Keeps rank if found",
+  address_street: "Keeps street type",
+  place_us: "Keeps state",
+  ipv4: "Keeps /16 network",
+  ipv6: "Keeps /32 network",
+  phone: "Hides last 7 digits",
+  uk_nino: "Keeps first 2 letters",
   geo_coord: "Rounds to 1 decimal",
 };
 
@@ -53,8 +64,16 @@ export default function FindingsTable({ item, update, result, show }) {
       const column = (!show && privateHeaders.has(p.index)) || !p.header ? "Column " + (p.index + 1) : p.header;
       const name = text ? row.top?.name : p.mode === "header" ? "Heading · " + column : column;
       const matches = text ? row.top?.matches : result?.stats[i]?.sampled;
-      const count = matches == null ? "" : matches.toLocaleString() + (text ? (matches === 1 ? " match" : " matches") : (matches === 1 ? " cell" : " cells"));
-      const disabled = text && plan.some(pc => pc.index === p.index && pc.mode === "column" && ["redact","synthetic","hash"].includes(pc.transform));
+      const unitLabel = text ? (matches === 1 ? " match" : " matches") : (matches === 1 ? " cell" : " cells");
+      const count = matches == null ? "" : matches.toLocaleString() + unitLabel;
+      const disabled =
+        text &&
+        plan.some(
+          pc =>
+            pc.index === p.index &&
+            pc.mode === "column" &&
+            ["redact", "synthetic", "hash"].includes(pc.transform),
+        );
       const expand = () => setOpen(open === p.key ? null : p.key);
       return <Fragment key={p.key}>
         {text && !doc && (detection[i-1]?.mode !== "text" || detection[i-1]?.index !== row.index) &&

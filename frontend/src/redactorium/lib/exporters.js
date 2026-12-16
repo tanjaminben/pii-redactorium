@@ -19,11 +19,8 @@ export const PDF_TEXT_FALLBACK_NOTICE = "Some characters (for example, Chinese o
 // C1 controls are not the punctuation that Windows-1252 places at those bytes.
 const PDF_SUPPORTED_TEXT = /^[\t\r\n\u0020-\u007e\u00a0-\u00ff\u0152\u0153\u0160\u0161\u0178\u017d\u017e\u0192\u02c6\u02dc\u2013\u2014\u2018\u2019\u201a\u201c\u201d\u201e\u2020\u2021\u2022\u2026\u2030\u2039\u203a\u20ac\u2122]*$/u;
 
-// ---- a file name without the personal data in it ----
-// "ada-lovelace-ssn-123-45-6789.csv" would otherwise come back as
-// "ada-lovelace-ssn-123-45-6789.redacted.csv", and the record would repeat it. Dashes and
-// underscores are read as spaces for the scan so labels still work ("ssn 123 45 6789"); an unlabeled name in a
-// file name is not found, so the page says the name is kept.
+// Strip detected PII spans from the output filename base; dashes and underscores are scanned
+// as spaces so labeled identifiers (e.g. "ssn-123-45-6789") still match.
 export function cleanBaseName(fileName, extra = []) {
   const dot = fileName.lastIndexOf(".");
   const base = dot > 0 ? fileName.slice(0, dot) : fileName;
@@ -35,7 +32,6 @@ export function cleanBaseName(fileName, extra = []) {
   return out + base.slice(last);
 }
 
-// ---- file hash helper (SHA-256 of arbitrary bytes) ----
 export async function bytesSha256(bytes) {
   const buf = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -48,21 +44,16 @@ export async function stringSha256(str) {
 // Use the same spreadsheet text protection for downloaded and copied CSV.
 const escapeFormulae = /^[\t\r\n ]*[=+@]|^[\t\r\n]|^ *-(?!\d+(?:\.\d+)?$)/;
 
-// ---- build cleaned output as Blob + text ----
-// `parsed` is the parsed file with its rows replaced by the treated rows (keep `kind` and
-// `meta`: the Word writer needs both). `edits` comes from applyTransformations.
+// Serialize treated { headers, rows } back into the source format (`edits` supplies Word run ranges).
 export async function buildOutput(parsed, edits = null) {
   const { format, headers, rows, meta } = parsed;
   if (format === "csv") {
-    // Same delimiter and line ending as the input, the byte-order mark if it had one, and no
-    // invented header row when the first row was data.
-    // Quote syntax alone does not prevent spreadsheets from evaluating a cell.
-    // Keep ordinary negative numbers numeric-looking; protect formula-shaped text,
-    // including phone numbers beginning with +, and column headers.
+    // Preserve input delimiter, newline, UTF-8 BOM, and headerless layout while escaping
+    // formula-shaped cells (including + prefixed phones) without altering negative numbers.
     const config = { delimiter: meta?.delimiter || ",", newline: meta?.newline || "\r\n",
       escapeFormulae };
     const csv = meta?.headerless ? Papa.unparse(rows, config) : Papa.unparse({ fields: headers, data: rows }, config);
-    const blob = new Blob([meta?.bom ? "﻿" + csv : csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([meta?.bom ? "\uFEFF" + csv : csv], { type: "text/csv;charset=utf-8" });
     return { blob, text: csv, ext: "csv", mime: "text/csv" };
   }
   if (format === "xlsx" || format === "xls") {
@@ -130,10 +121,8 @@ export async function buildOutput(parsed, edits = null) {
   return { blob, text, ext, mime: "text/plain" };
 }
 
-// ---- The record (JSON) ----
-// What ran, what it found, what the reader chose, and fingerprints of the file before and
-// after. File names, kept headers and sheet names may identify people. No matched examples or hash key.
-// Why a kind's fakes can run out, in the record's words.
+// Unsigned JSON run record: documents detectors run, selected treatments, counts, and SHA-256
+// hashes without storing matched sample values or the HMAC key.
 const REUSE_REASON = {
   credit_card: "there are only a few published test card numbers",
   iban: "there are only a few published example IBANs",

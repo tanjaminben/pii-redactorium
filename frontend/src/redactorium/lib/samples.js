@@ -1,11 +1,8 @@
-// Sample files for "Try a sample" (Ben, 2026-12-08: one sample did not show what the tool does
-// for each kind of user). People are historical figures. Every contact value is reserved for
-// documentation or testing: example domains, 555-01xx numbers, documentation IP ranges, card
-// test numbers, NHS 999 test numbers, the RFC 7042 documentation MAC block. The SSNs are two
-// famous published examples (078-05-1120, printed on a 1938 wallet insert, and 219-09-9999, from
-// an SSA advertisement). The UK postcodes belong to a museum, a gallery and two parliaments,
-// buildings where nobody lives (review, 2026-12-08: Buckingham Palace and Downing Street are homes). tests/samples.test.mjs checks each file
-// still finds what its label promises.
+// Built-in sample fixtures using historical figures and reserved or published test values:
+// RFC 2606 example domains, NANPA 555-01xx numbers, Ofcom 07700 900xxx drama numbers,
+// RFC 5737 / 3849 documentation IPs, processor test cards, NHS 999 test numbers, RFC 7042
+// documentation MAC addresses, published example SSNs (078-05-1120, 219-09-9999), and
+// non-residential UK postcodes. Verified by tests/samples-preview.test.mjs.
 
 const CONTACTS = `full_name,email,phone,dob,ssn,card_number,street_address,zip,ip,company,job_title
 Ada Lovelace,ada.lovelace@analyticalengine.example,+1 415 555 0134,1985-12-10,078-05-1120,4111111111111111,12 Example Street,94107,192.0.2.10,Analytical Engine Inc,Chief Mathematician

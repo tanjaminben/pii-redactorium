@@ -1,4 +1,4 @@
-// The fake-value notes the page shows must match what the tool makes (Ben, 2026-12-08).
+// Verify that published fake-value assurance metadata matches synthetic() outputs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DETECTORS, aadhaarValid, verhoeffValid } from "../src/redactorium/lib/piiPatterns.js";
